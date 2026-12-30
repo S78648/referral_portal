@@ -1,0 +1,2 @@
+ALTER TABLE Candidate
+ADD status VARCHAR(100) NULL;

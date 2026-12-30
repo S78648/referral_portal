@@ -1,0 +1,38 @@
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: referral-portal-postgres
+    environment:
+      - POSTGRES_DB=${DB_NAME:-referral_portal_db}
+      - POSTGRES_USER=${DB_USERNAME:-postgres}
+      - POSTGRES_PASSWORD=${DB_PASSWORD:-postgres}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-referral_portal_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: always
+
+  referral-portal:
+    build: .
+    container_name: referral-portal
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - DB_URL=jdbc:postgresql://postgres:5432/${DB_NAME:-referral_portal_db}
+      - DB_USERNAME=${DB_USERNAME:-postgres}
+      - DB_PASSWORD=${DB_PASSWORD:-postgres}
+      - SERVER_PORT=8060
+      # Override JWT_SECRET in production via environment or .env file
+    ports:
+      - "8060:8060"
+    restart: always
+
+volumes:
+  postgres_data:

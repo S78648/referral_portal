@@ -1,0 +1,22 @@
+ALTER TABLE JobDetail
+ALTER COLUMN req_id VARCHAR(60);
+
+ALTER TABLE candidate
+ALTER COLUMN req_id VARCHAR(60);
+
+ALTER TABLE DailyPayoutAudit
+ALTER COLUMN req_id VARCHAR(60);
+
+ALTER TABLE referralOffer
+ALTER COLUMN req_id VARCHAR(60);
+
+ALTER TABLE TransactionHistory
+ALTER COLUMN req_id VARCHAR(60);
+
+ALTER TABLE Transactions
+ALTER COLUMN req_id VARCHAR(60);
+
+ALTER TABLE Employee
+ADD status VARCHAR(100);
+
+

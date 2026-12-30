@@ -1,0 +1,5 @@
+ALTER TABLE users
+ADD last_login TIMESTAMP NULL;
+
+ALTER TABLE users
+ADD provider VARCHAR(50) NULL;

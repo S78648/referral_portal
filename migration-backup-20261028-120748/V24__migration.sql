@@ -1,0 +1,2 @@
+ALTER TABLE JobDetail
+ADD CONSTRAINT PK_JobDetail PRIMARY KEY (req_id);
