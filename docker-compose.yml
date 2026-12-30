@@ -25,7 +25,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      - DB_URL=jdbc:postgresql://postgres:5432/${DB_NAME:-referral_portal_db}
+      - REFERRAL_DB_URL=jdbc:postgresql://postgres:5432/${DB_NAME:-referral_portal_db}
       - DB_USERNAME=${DB_USERNAME:-postgres}
       - DB_PASSWORD=${DB_PASSWORD:-postgres}
       - SERVER_PORT=8060

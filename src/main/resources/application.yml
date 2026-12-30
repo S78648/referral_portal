@@ -6,11 +6,14 @@ server:
 spring:
   application:
     name: referral-portal
+  cloud:
+    config:
+      enabled: ${CONFIG_SERVER_ENABLED:false}
   config:
-    import: "optional:configserver:${CONFIG_SERVER_URL:http://18.189.127.83:8888/}"
+    import: "optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888/}"
 
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/referral_portal_db}
+    url: ${REFERRAL_DB_URL:jdbc:postgresql://localhost:5432/referral_portal_db}
     username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD:Sumit8077315043}
     driver-class-name: org.postgresql.Driver
@@ -18,10 +21,11 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
+      naming:
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
     show-sql: ${JPA_SHOW_SQL:false}
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
 
   flyway:
@@ -29,6 +33,10 @@ spring:
     locations: classpath:db/migration
     baseline-on-migrate: true
     validate-on-migrate: true
+
+eureka:
+  client:
+    enabled: ${EUREKA_ENABLED:false}
 
 logging:
   pattern:
