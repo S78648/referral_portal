@@ -38,3 +38,10 @@ out/
 
 ### Standalone Frontend Repo ###
 client/
+
+### Logs & Migration Artifacts ###
+logs/
+*.log
+migration-backup-*/
+migration-audit.csv
+migration-sql-files.zip
