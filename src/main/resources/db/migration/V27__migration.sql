@@ -1,0 +1,15 @@
+-- Align column types with JPA entities for Hibernate ddl-auto=validate on PostgreSQL
+ALTER TABLE milestone
+ALTER COLUMN stage_order TYPE INTEGER USING NULLIF(BTRIM(stage_order), '')::INTEGER;
+
+ALTER TABLE milestone
+ALTER COLUMN stage_amount TYPE DOUBLE PRECISION USING NULLIF(BTRIM(stage_amount), '')::DOUBLE PRECISION;
+
+ALTER TABLE ReferralOffer
+ALTER COLUMN amount TYPE DOUBLE PRECISION USING amount::DOUBLE PRECISION;
+
+ALTER TABLE JobDetail
+ALTER COLUMN salary_min TYPE DOUBLE PRECISION USING salary_min::DOUBLE PRECISION;
+
+ALTER TABLE JobDetail
+ALTER COLUMN salary_max TYPE DOUBLE PRECISION USING salary_max::DOUBLE PRECISION;
