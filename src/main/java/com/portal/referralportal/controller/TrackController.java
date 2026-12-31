@@ -1,5 +1,6 @@
 package com.portal.referralportal.controller;
 
+import com.portal.referralportal.configuration.SecurityUtils;
 import com.portal.referralportal.dto.custom.PagedResponse;
 import com.portal.referralportal.dto.response.CandidateTrackResponse;
 import com.portal.referralportal.service.TrackService;
@@ -27,6 +28,7 @@ public class TrackController {
 
     @GetMapping("/count/{employeeId}")
     public ResponseEntity<Map<String, Integer>> getCandidateCount(@PathVariable Long employeeId) {
+        SecurityUtils.assertEmployeeAccess(employeeId);
         return trackService.getCandidateCount(employeeId);
     }
 
@@ -45,6 +47,7 @@ public class TrackController {
             @RequestParam(required = false,defaultValue = "createdDate") String sortBy,
             @RequestParam(required = false,defaultValue = "false") boolean ascending
     ) {
+        SecurityUtils.assertEmployeeAccess(employeeId);
         PagedResponse<CandidateTrackResponse> trackList = trackService.getCandidateTracks(
                 employeeId,
                 status,
@@ -63,6 +66,7 @@ public class TrackController {
 
 
 
+    @PreAuthorize("hasAnyRole('ADMIN','RECRUITER')")
     @GetMapping("/employees")
     public ResponseEntity<List<Map<String, Object>>> getEmployeeTrackList(
             @RequestParam(required = false) String name,
@@ -73,6 +77,7 @@ public class TrackController {
 
     @GetMapping("/employees/{employeeId}")
     public ResponseEntity<Map<String, Object>> getEmployeeTrackingDetails(@PathVariable Long employeeId) {
+        SecurityUtils.assertEmployeeAccess(employeeId);
         Map<String, Object> response = trackService.getEmployeeDetails(employeeId);
         return ResponseEntity.ok(response);
     }

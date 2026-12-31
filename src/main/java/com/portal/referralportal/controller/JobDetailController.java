@@ -56,7 +56,7 @@ public class JobDetailController {
     }
 
     @PreAuthorize("hasAnyRole('ADMIN','RECRUITER','EMPLOYEE')")
-    @GetMapping("/description")
+    @GetMapping("/description/{reqId}")
     public ResponseEntity<String> getDescriptionData(@PathVariable String reqId){
         return ResponseEntity.ok(jobDetailService.getDescription(reqId));
     }

@@ -57,8 +57,11 @@ public class PayoutService {
                 .findFirst()
                 .orElse(null);
 
-        assert lastTransaction != null;
-        return new BalanceResponse(currentBalance, pendingBalance, totalBalance, safeParse(lastTransaction.getPaidAmount()));
+        BigDecimal lastPaidAmount = lastTransaction != null
+                ? safeParse(lastTransaction.getPaidAmount())
+                : BigDecimal.ZERO;
+
+        return new BalanceResponse(currentBalance, pendingBalance, totalBalance, lastPaidAmount);
     }
 
     private BigDecimal safeParse(String value) {

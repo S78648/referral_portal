@@ -1,5 +1,6 @@
 package com.portal.referralportal.controller;
 
+import com.portal.referralportal.configuration.SecurityUtils;
 import com.portal.referralportal.dto.custom.CandidateApplied;
 import com.portal.referralportal.dto.custom.PagedResponse;
 import com.portal.referralportal.dto.response.*;
@@ -77,6 +78,7 @@ public class DashboardController {
             @RequestParam(required = false, defaultValue = "5") @Min(1) @Max(100) int size,
             @RequestParam(required = false, defaultValue = "false") boolean ascending,
             @RequestParam(required = false, defaultValue = "createdDate") String sortBy) {
+        SecurityUtils.assertEmployeeAccess(referrerId);
         Sort.Direction direction = ascending ? Sort.Direction.ASC : Sort.Direction.DESC;
         Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortBy));
         Page<CandidateDashboardResponse> all = dashboardService.getLastFiveCandidatesByEmployee(referrerId,pageable);
@@ -98,6 +100,7 @@ public class DashboardController {
     public ResponseEntity<List<ReferralStatsResponse>> getReferrals(@Valid @PathVariable Long employeeId,
                                                                     @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") Date startDate,
                                                                     @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") Date endDate){
+        SecurityUtils.assertEmployeeAccess(employeeId);
         return ResponseEntity.ok(candidateService.getReferralsByDate(employeeId,startDate,endDate));
    }
 
@@ -106,7 +109,7 @@ public class DashboardController {
     public ResponseEntity<List<PayoutStatResponse>> getPayouts(@PathVariable Long employeeId,
                                                                @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") Date startDate,
                                                                @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") Date endDate){
-
+        SecurityUtils.assertEmployeeAccess(employeeId);
         return ResponseEntity.ok(candidateService.getPayoutsByDate(employeeId,startDate,endDate));
     }
 
