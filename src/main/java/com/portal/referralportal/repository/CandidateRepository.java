@@ -246,6 +246,22 @@ public interface CandidateRepository extends JpaRepository<Candidate, Long>,
             @Param("endDate") Date endDate
     );
 
+    @Query(value = """
+        SELECT
+            COUNT(*) AS total_referrals,
+            COUNT(CASE WHEN c.applied = true THEN 1 END) AS total_applied
+        FROM Candidate c
+        WHERE (CAST(:reqId AS VARCHAR) IS NULL OR c.req_id = CAST(:reqId AS VARCHAR))
+          AND (CAST(:location AS VARCHAR) IS NULL OR c.location = CAST(:location AS VARCHAR))
+          AND (CAST(:startDate AS DATE) IS NULL OR c.date_referred >= CAST(:startDate AS DATE))
+          AND (CAST(:endDate AS DATE) IS NULL OR c.date_referred <= CAST(:endDate AS DATE))
+        """, nativeQuery = true)
+    Map<String, Object> countFunnelTotals(
+            @Param("reqId") String reqId,
+            @Param("location") String location,
+            @Param("startDate") Date startDate,
+            @Param("endDate") Date endDate
+    );
 
 }
 

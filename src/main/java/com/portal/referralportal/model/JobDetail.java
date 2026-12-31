@@ -48,6 +48,9 @@ public class JobDetail {
     @Column(name = "salary_max")
     private Double salaryMax;
 
+    @Column(name = "description", columnDefinition = "TEXT")
+    private String description;
+
     @Column(name = "created_date")
     private Date createdDate;
 

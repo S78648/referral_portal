@@ -14,7 +14,8 @@ public record JobDetailRequest(
         @NotBlank(message = "Job type is required") String jobType,
         @NotBlank(message = "Position is required") String position,
         @NotNull(message = "Minimum salary is required") @PositiveOrZero(message = "Minimum salary must be non-negative") Double salaryMin,
-        @NotNull(message = "Maximum salary is required") @Positive(message = "Maximum salary must be positive") Double salaryMax
+        @NotNull(message = "Maximum salary is required") @Positive(message = "Maximum salary must be positive") Double salaryMax,
+        String description
 ) {}
 
 

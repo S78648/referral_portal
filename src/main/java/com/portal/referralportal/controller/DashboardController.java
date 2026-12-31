@@ -137,31 +137,7 @@ public class DashboardController {
             @RequestParam(required = false) String location,
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") Date startDate,
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") Date endDate) {
-
-        // Dummy data based on the image
-        List<Map<String, Object>> funnel = List.of(
-                Map.of("stage", "Total referrals made", "count", 905, "percentage", 100),
-                Map.of("stage", "Candidates applied", "count", 451, "percentage", 41),
-                Map.of("stage", "Pre-screening", "count", 428, "percentage", 37),
-                Map.of("stage", "Assessment", "count", 414, "percentage", 30),
-                Map.of("stage", "Maya Interview", "count", 400, "percentage", 25),
-                Map.of("stage", "Recruiter Interview", "count", 384, "percentage", 23),
-                Map.of("stage", "Manager Interview", "count", 380, "percentage", 22),
-                Map.of("stage", "Offer Letter", "count", 375, "percentage", 21),
-                Map.of("stage", "Background check", "count", 364, "percentage", 20),
-                Map.of("stage", "New hire orientation", "count", 350, "percentage", 19),
-                Map.of("stage", "Production skill training", "count", 321, "percentage", 17)
-        );
-
-        Map<String, Object> response = Map.of(
-                "reqId", reqId != null ? reqId : "All",
-                "location", location != null ? location : "All",
-                "startDate", startDate != null ? startDate : "N/A",
-                "endDate", endDate != null ? endDate : "N/A",
-                "funnel", funnel
-        );
-
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(candidateService.getCandidateFunnel(reqId, location, startDate, endDate));
     }
 
 

@@ -1,6 +1,8 @@
 package com.portal.referralportal.service;
 
 import com.portal.referralportal.dto.custom.CandidateApplied;
+import com.portal.referralportal.dto.custom.JourneyActivity;
+import com.portal.referralportal.dto.custom.JourneyStage;
 import com.portal.referralportal.dto.custom.PagedResponse;
 import com.portal.referralportal.dto.response.*;
 import com.portal.referralportal.enums.CandidateStatus;
@@ -18,6 +20,7 @@ import com.portal.referralportal.util.DefaultValues;
 import com.portal.referralportal.util.MessageConstants;
 import jakarta.persistence.EntityManager;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -34,8 +37,33 @@ import java.util.function.Function;
 @Service
 public class CandidateService {
 
+    private static final List<String> DEFAULT_JOURNEY_STAGES = List.of(
+            "Referral Submission",
+            "Application",
+            "Pre-screening",
+            "Assessment",
+            "Maya Interview",
+            "Recruiter Interview",
+            "Manager Interview",
+            "Offer Letter",
+            "Background Check",
+            "Pre-boarding"
+    );
+
     @Autowired
     private EntityManager entityManager;
+
+    @Autowired
+    private CandidateJourneyStageRepository journeyStageRepository;
+
+    @Autowired
+    private CandidateActivityRepository candidateActivityRepository;
+
+    @Autowired
+    private TransactionHistoryRepository transactionHistoryRepository;
+
+    @Value("${app.maya.base-url:https://maya.referralportal.local/apply}")
+    private String mayaBaseUrl;
 
     private final ReferralOfferRepository referralOfferRepository;
     private final TransactionsRepository transactionsRepository;
@@ -146,7 +174,8 @@ public class CandidateService {
             transactions.setPaidAmount(DefaultValues.ZERO_AMOUNT);
             transactions.setCreatedDate(new Date());
             transactions.setUpdatedDate(new Date());
-            transactionsRepository.save(transactions);
+            transactions = transactionsRepository.save(transactions);
+            recordTransactionHistory(transactions);
         }
 
         if (OfferSubType.MILESTONE.name().equalsIgnoreCase(offer.getType())) {
@@ -154,6 +183,18 @@ public class CandidateService {
         }
 
         return MessageConstants.CANDIDATE_REGISTERED_SUCCESSFULLY;
+    }
+
+    @Transactional
+    public Map<String, Object> referCandidate(ReferCandidateRequest request) {
+        Candidate saved = upsertCandidate(request);
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("candidateId", saved.getId());
+        response.put("reqId", saved.getJobDetail().getReqId());
+        response.put("trackingCode", saved.getTrackingCode());
+        response.put("referralLink", saved.getReferralLink());
+        response.put("message", "Maya Bot Link generated successfully");
+        return response;
     }
 
     // 🔸 Method: Find or Create Candidate
@@ -194,7 +235,17 @@ public class CandidateService {
                 initialStage != null ? initialStage : CandidateStatus.PENDING.name()
         );
 
+        if (candidate.getTrackingCode() == null || candidate.getTrackingCode().isBlank()) {
+            String code = "RP-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+            candidate.setTrackingCode(code);
+            candidate.setReferralLink(mayaBaseUrl + "?ref=" + code + "&req=" + offer.getReqId());
+        }
+
         Candidate saved = candidateRepository.save(candidate);
+
+        if (isNew || !journeyStageRepository.existsByCandidate_Id(saved.getId())) {
+            initializeJourney(saved);
+        }
 
         // ✅ AGGREGATE UPDATE
         if (isNew) {
@@ -206,6 +257,119 @@ public class CandidateService {
         }
 
         return saved;
+    }
+
+    private void initializeJourney(Candidate candidate) {
+        Date now = new Date();
+        for (int i = 0; i < DEFAULT_JOURNEY_STAGES.size(); i++) {
+            String stageName = DEFAULT_JOURNEY_STAGES.get(i);
+            String status = (i == 0) ? "Completed" : (i == 1 ? "On Process" : "Pending");
+            CandidateJourneyStage stage = CandidateJourneyStage.builder()
+                    .candidate(candidate)
+                    .stageName(stageName)
+                    .stageOrder(i + 1)
+                    .status(status)
+                    .completedDate(i == 0 ? now : null)
+                    .createdDate(now)
+                    .updatedDate(now)
+                    .build();
+            journeyStageRepository.save(stage);
+        }
+        recordActivity(candidate, "Candidate referred and Maya Bot link generated", "Completed");
+    }
+
+    private void recordActivity(Candidate candidate, String text, String status) {
+        Date now = new Date();
+        candidateActivityRepository.save(CandidateActivity.builder()
+                .candidate(candidate)
+                .activity(text)
+                .status(status)
+                .eventTime(now)
+                .createdDate(now)
+                .build());
+    }
+
+    private void recordTransactionHistory(Transactions tx) {
+        Date now = new Date();
+        TransactionHistory history = new TransactionHistory();
+        history.setTransaction(tx);
+        history.setReqId(tx.getReqId());
+        history.setCandidateStage(tx.getCandidateStage());
+        history.setCurrentMilestone(tx.getCurrentMilestone());
+        history.setTotalAmount(tx.getTotalAmount());
+        history.setPaidAmount(tx.getPaidAmount());
+        history.setDueAmount(tx.getDueAmount());
+        history.setLastTransactionDate(tx.getLastTransactionDate());
+        history.setCreatedDate(now);
+        history.setUpdatedDate(now);
+        transactionHistoryRepository.save(history);
+    }
+
+    @Transactional(readOnly = true)
+    public CandidateJourneyResponse getCandidateJourney(Long candidateId) {
+        Candidate candidate = candidateRepository.findById(candidateId)
+                .orElseThrow(() -> new ResourceNotFoundException("Candidate not found: " + candidateId));
+
+        List<CandidateJourneyStage> stageRows = journeyStageRepository.findByCandidate_IdOrderByStageOrderAsc(candidateId);
+        List<JourneyStage> overview = stageRows.stream()
+                .map(s -> new JourneyStage(s.getStageName(), s.getCompletedDate(), s.getStatus()))
+                .toList();
+
+        List<CandidateActivity> activityRows = candidateActivityRepository.findByCandidate_IdOrderByEventTimeDesc(candidateId);
+        List<JourneyActivity> activities = activityRows.stream()
+                .map(a -> new JourneyActivity(a.getActivity(), a.getEventTime(), a.getStatus()))
+                .toList();
+
+        if (overview.isEmpty()) {
+            overview = DEFAULT_JOURNEY_STAGES.stream()
+                    .map(name -> new JourneyStage(name, null, "Pending"))
+                    .toList();
+        }
+        return new CandidateJourneyResponse(overview, activities);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getCandidateFunnel(String reqId, String location, Date startDate, Date endDate) {
+        Map<String, Object> totals = candidateRepository.countFunnelTotals(reqId, location, startDate, endDate);
+        long totalReferrals = totals != null && totals.get("total_referrals") instanceof Number n ? n.longValue() : 0L;
+        long totalApplied = totals != null && totals.get("total_applied") instanceof Number n ? n.longValue() : 0L;
+
+        Map<String, Long> stageCounts = new HashMap<>();
+        for (Map<String, Object> row : journeyStageRepository.countCompletedByStage(reqId, location, startDate, endDate)) {
+            String stage = (String) row.get("stage");
+            long count = row.get("count") instanceof Number n ? n.longValue() : 0L;
+            stageCounts.put(stage, count);
+        }
+
+        List<Map<String, Object>> funnel = new ArrayList<>();
+        funnel.add(Map.of(
+                "stage", "Total referrals made",
+                "count", totalReferrals,
+                "percentage", totalReferrals > 0 ? 100 : 0
+        ));
+        funnel.add(Map.of(
+                "stage", "Candidates applied",
+                "count", totalApplied,
+                "percentage", totalReferrals > 0 ? Math.round((totalApplied * 100.0) / totalReferrals) : 0
+        ));
+
+        for (String stage : DEFAULT_JOURNEY_STAGES) {
+            if ("Referral Submission".equals(stage) || "Application".equals(stage)) continue;
+            long count = stageCounts.getOrDefault(stage, 0L);
+            funnel.add(Map.of(
+                    "stage", stage,
+                    "count", count,
+                    "percentage", totalReferrals > 0 ? Math.round((count * 100.0) / totalReferrals) : 0
+            ));
+        }
+
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("reqId", reqId != null ? reqId : "All");
+        response.put("location", location != null ? location : "All");
+        response.put("startDate", startDate != null ? startDate : "N/A");
+        response.put("endDate", endDate != null ? endDate : "N/A");
+        response.put("funnel", funnel);
+        return response;
     }
 
 
@@ -254,7 +418,7 @@ public class CandidateService {
 
         // 🔵 MILESTONE-only flow
         if (OfferSubType.MILESTONE.name()
-                .equalsIgnoreCase(offer.getOfferType())) {
+                .equalsIgnoreCase(offer.getType())) {
 
             CandidateMilestone cm =
                     updateMilestoneProgress(candidate, offer, milestoneStage);
@@ -263,6 +427,21 @@ public class CandidateService {
                 applyMilestonePayout(cm);
             }
         }
+
+        if (milestoneStage != null && !milestoneStage.isBlank()) {
+            journeyStageRepository.findByCandidate_IdAndStageNameIgnoreCase(candidate.getId(), milestoneStage)
+                    .ifPresent(stage -> {
+                        stage.setStatus("Completed");
+                        stage.setCompletedDate(new Date());
+                        stage.setUpdatedDate(new Date());
+                        journeyStageRepository.save(stage);
+                    });
+        }
+        recordActivity(
+                candidate,
+                "Status updated to " + candidateStatus + (milestoneStage != null ? " (" + milestoneStage + ")" : ""),
+                CandidateStatus.COMPLETED.name().equalsIgnoreCase(candidateStatus) ? "Completed" : "Updated"
+        );
 
         // 🔴 FINAL PAYOUT (handles both SPOT_ON & MILESTONE)
         markPayoutEligibility(candidate, offer, candidateStatus, creditDate);
@@ -303,9 +482,11 @@ public class CandidateService {
         // 🔄 Move money
         tx.setDueAmount(String.valueOf(dueAmount - stageAmount));
         tx.setPaidAmount(String.valueOf(paidAmount + stageAmount));
+        tx.setLastTransactionDate(new Date());
         tx.setUpdatedDate(new Date());
 
         transactionsRepository.save(tx);
+        recordTransactionHistory(tx);
 
         // ✅ Mark milestone as PAID
         cm.setStatus(MilestoneStatus.PAID.name());
@@ -359,6 +540,11 @@ public class CandidateService {
 
     private void updateCandidateStatus(Candidate candidate, String status) {
         candidate.setStatus(status);
+        if ((CandidateStatus.COMPLETED.name().equalsIgnoreCase(status)
+                || CandidateStatus.CREDITED.name().equalsIgnoreCase(status))
+                && candidate.getHiredDate() == null) {
+            candidate.setHiredDate(new Date());
+        }
         candidate.setUpdatedDate(new Date());
         candidateRepository.save(candidate);
     }

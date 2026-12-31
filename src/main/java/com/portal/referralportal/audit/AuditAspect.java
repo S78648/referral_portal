@@ -18,6 +18,7 @@ import java.lang.reflect.Method;
 public class AuditAspect {
 
     private final AuditLogRepository auditRepo;
+    private final AuditService auditService;
     private final ObjectMapper mapper = new ObjectMapper();
     private final HttpServletRequest request;
 
@@ -39,10 +40,18 @@ public class AuditAspect {
         Object[] args = joinPoint.getArgs();
         String beforeData = null;
 
-        // If first argument has an "id", try fetching before update data
+        // Capture real entity snapshot before the method executes when an entity id is present
         String existingId = extractEntityIdFromArgs(args);
         if (existingId != null) {
-            beforeData = "{ \"id\": \"" + existingId + "\" }";
+            beforeData = auditService.loadEntitySnapshot(entityType, existingId)
+                    .map(snapshot -> {
+                        try {
+                            return mapper.writeValueAsString(snapshot);
+                        } catch (Exception e) {
+                            return "{ \"id\": \"" + existingId + "\" }";
+                        }
+                    })
+                    .orElse("{ \"id\": \"" + existingId + "\" }");
         }
 
         Object response;

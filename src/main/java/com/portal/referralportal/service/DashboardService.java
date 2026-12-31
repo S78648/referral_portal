@@ -60,7 +60,9 @@ public class DashboardService {
             candidateMap.put("candidateName", candidate.getName()); // Adjust getter name as per your entity
             candidateMap.put("referralOffer", referralOffer);
             candidateMap.put("jobDetail", jobDetail);
-            candidateMap.put("description", ""); // Placeholder
+            candidateMap.put("description", jobDetail != null && jobDetail.getDescription() != null
+                    ? jobDetail.getDescription()
+                    : "");
 
             response.add(candidateMap);
         }
@@ -104,10 +106,12 @@ public class DashboardService {
                     job.getJobMode(),
                     job.getJobType(),
                     offer.getAmount(),
-                    "Join our team as a " + job.getPosition() +
-                            " in " + job.getLocation() +
-                            ". You’ll collaborate with talented professionals, work on impactful projects, " +
-                            "and contribute to the success of our organization.",
+                    (job.getDescription() != null && !job.getDescription().isBlank())
+                            ? job.getDescription()
+                            : "Join our team as a " + job.getPosition() +
+                              " in " + job.getLocation() +
+                              ". You’ll collaborate with talented professionals, work on impactful projects, " +
+                              "and contribute to the success of our organization.",
                     totalReferrals,
                     offer.getStartDate(),
                     offer.getEndDate(),

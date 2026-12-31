@@ -120,40 +120,14 @@ public class CandidateController {
     @GetMapping("/journey/{candidateId}")
     public ResponseEntity<CandidateJourneyResponse> getCandidateJourney(
             @PathVariable @NotNull @Positive Long candidateId) {
-
-        // 🔹 Dummy static data for now (to be replaced by service later)
-        List<JourneyStage> overview = List.of(
-                new JourneyStage("Referral Submission", new Date(125, 6, 1), "Completed"),
-                new JourneyStage("Application", new Date(125, 6, 3), "Completed"),
-                new JourneyStage("Pre-screening", new Date(125, 6, 7), "Completed"),
-                new JourneyStage("Assessment", new Date(125, 6, 14), "Completed"),
-                new JourneyStage("Maya Interview", new Date(125, 6, 16), "Completed"),
-                new JourneyStage("Recruiter Interview", new Date(125, 6, 19), "Completed"),
-                new JourneyStage("Manager Interview", new Date(125, 6, 25), "Completed"),
-                new JourneyStage("Offer Letter", null, "On Process"),
-                new JourneyStage("Background Check", null, "Pending"),
-                new JourneyStage("Pre-boarding", null, "Pending")
-        );
-
-        List<JourneyActivity> activities = List.of(
-                new JourneyActivity("Identity Verification", new Date(125, 10, 11, 20, 0), "Scheduled"),
-                new JourneyActivity("Manuel Toleza received her assessment", new Date(125, 10, 11, 20, 0), "Completed"),
-                new JourneyActivity("Manuel Toleza completed her assessment", new Date(125, 10, 11, 20, 0), "Completed"),
-                new JourneyActivity("Application was received for pre-screening", new Date(125, 10, 11, 20, 0), "Completed"),
-                new JourneyActivity("Manuel Toleza completed her assessment", new Date(125, 10, 11, 20, 0), "Completed")
-        );
-
-        CandidateJourneyResponse response = new CandidateJourneyResponse(overview, activities);
-
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(candidateService.getCandidateJourney(candidateId));
     }
 
 
     @PreAuthorize("hasAnyRole('ADMIN','RECRUITER','EMPLOYEE')")
     @PostMapping("/refer")
-    public ResponseEntity<?> referCandidate(@RequestBody ReferCandidateRequest request) {
-        candidateService.upsertCandidate(request);
-        return ResponseEntity.ok("Maya Bot Link generated successfully");
+    public ResponseEntity<Map<String, Object>> referCandidate(@RequestBody ReferCandidateRequest request) {
+        return ResponseEntity.ok(candidateService.referCandidate(request));
     }
 
 

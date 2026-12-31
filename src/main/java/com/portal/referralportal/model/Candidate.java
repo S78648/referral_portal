@@ -31,6 +31,16 @@ public class Candidate {
     @Column(name = "date_referred")
     private Date dateReferred;
 
+    @Temporal(TemporalType.DATE)
+    @Column(name = "hired_date")
+    private Date hiredDate;
+
+    @Column(name = "tracking_code", length = 100)
+    private String trackingCode;
+
+    @Column(name = "referral_link", length = 500)
+    private String referralLink;
+
     @Column(name = "applied")
     private Boolean applied;
 

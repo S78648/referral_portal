@@ -5,6 +5,8 @@ import com.portal.referralportal.configuration.SecurityUtils;
 import com.portal.referralportal.dto.custom.PagedResponse;
 import com.portal.referralportal.dto.response.BalanceResponse;
 import com.portal.referralportal.dto.response.CandidatePayoutResponse;
+import com.portal.referralportal.model.DailyPayoutAudit;
+import com.portal.referralportal.model.TransactionHistory;
 import com.portal.referralportal.service.CandidateService;
 import com.portal.referralportal.service.PayoutService;
 import jakarta.validation.constraints.NotNull;
@@ -45,6 +47,18 @@ public class PayoutController {
     public ResponseEntity<Map<String, Object>> getCandidateStatusDetail(
               @PathVariable Long candidateId) {
         return ResponseEntity.ok(candidateService.getCandidateStatusDetail(candidateId));
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN','RECRUITER','EMPLOYEE')")
+    @GetMapping("/history/{candidateId}")
+    public ResponseEntity<List<TransactionHistory>> getTransactionHistory(@PathVariable Long candidateId) {
+        return ResponseEntity.ok(payoutService.getTransactionHistoryForCandidate(candidateId));
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN','RECRUITER')")
+    @GetMapping("/audit")
+    public ResponseEntity<List<DailyPayoutAudit>> getDailyPayoutAudits() {
+        return ResponseEntity.ok(payoutService.getAllPayoutAudits());
     }
 
 

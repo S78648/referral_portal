@@ -39,6 +39,7 @@ public class JobDetailService {
         jobDetail.setPosition(request.position());
         jobDetail.setSalaryMin(request.salaryMin());
         jobDetail.setSalaryMax(request.salaryMax());
+        jobDetail.setDescription(request.description());
         jobDetail.setCreatedDate(new Date());
         jobDetail.setUpdatedDate(new Date());
         return jobDetailRepository.save(jobDetail);
@@ -75,8 +76,10 @@ public class JobDetailService {
 
         List<JobDetailResponse> content = pageResult.getContent().stream()
                 .map(job -> {
-                    String dummyDescription = generateDummyDescription(job) ;
-                    return new JobDetailResponse(job, dummyDescription);
+                    String description = (job.getDescription() != null && !job.getDescription().isBlank())
+                            ? job.getDescription()
+                            : generateDummyDescription(job);
+                    return new JobDetailResponse(job, description);
                 })
                 .toList();
 
@@ -93,7 +96,12 @@ public class JobDetailService {
 
     public String getDescription(String reqId){
         JobDetail job = jobDetailRepository.findByReqId(reqId);
-        return generateDummyDescription(job);
+        if (job == null) {
+            return "";
+        }
+        return (job.getDescription() != null && !job.getDescription().isBlank())
+                ? job.getDescription()
+                : generateDummyDescription(job);
     }
 
 

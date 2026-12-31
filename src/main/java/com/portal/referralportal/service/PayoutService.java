@@ -25,9 +25,10 @@ public class PayoutService {
     private final CandidateMilestoneRepository candidateMilestoneRepository;
     private final JobDetailRepository jobDetailRepository;
     private final TransactionsRepository transactionsRepository;
+    private final TransactionHistoryRepository transactionHistoryRepository;
     private final ReferralOfferService referralOfferService;
 
-    public PayoutService(DailyPayoutAuditRepository dailyPayoutAuditRepository, CandidateRepository candidateRepository, ReferralOfferRepository referralOfferRepository, MilestoneRepository milestoneRepository, CandidateMilestoneRepository candidateMilestoneRepository, JobDetailRepository jobDetailRepository, TransactionsRepository transactionsRepository, ReferralOfferService referralOfferService) {
+    public PayoutService(DailyPayoutAuditRepository dailyPayoutAuditRepository, CandidateRepository candidateRepository, ReferralOfferRepository referralOfferRepository, MilestoneRepository milestoneRepository, CandidateMilestoneRepository candidateMilestoneRepository, JobDetailRepository jobDetailRepository, TransactionsRepository transactionsRepository, TransactionHistoryRepository transactionHistoryRepository, ReferralOfferService referralOfferService) {
         this.dailyPayoutAuditRepository = dailyPayoutAuditRepository;
         this.candidateRepository = candidateRepository;
         this.referralOfferRepository = referralOfferRepository;
@@ -35,7 +36,16 @@ public class PayoutService {
         this.candidateMilestoneRepository = candidateMilestoneRepository;
         this.jobDetailRepository = jobDetailRepository;
         this.transactionsRepository = transactionsRepository;
+        this.transactionHistoryRepository = transactionHistoryRepository;
         this.referralOfferService = referralOfferService;
+    }
+
+    public List<TransactionHistory> getTransactionHistoryForCandidate(Long candidateId) {
+        return transactionHistoryRepository.findByTransaction_Candidate_IdOrderByCreatedDateDesc(candidateId);
+    }
+
+    public List<DailyPayoutAudit> getAllPayoutAudits() {
+        return dailyPayoutAuditRepository.findAll();
     }
 
     public BalanceResponse calculateEmployeeBalance(Long employeeId) {
@@ -115,7 +125,7 @@ public class PayoutService {
         response.put("candidateEmail",candidate.getEmail());
         response.put("candidatePhone",candidate.getPhoneNumber());
         response.put("referDate",candidate.getDateReferred());
-        response.put("dateOfHired",new Date());
+        response.put("dateOfHired", candidate.getHiredDate());
         return response;
     }
 
