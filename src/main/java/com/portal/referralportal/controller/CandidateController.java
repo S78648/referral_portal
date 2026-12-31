@@ -1,5 +1,6 @@
 package com.portal.referralportal.controller;
 
+import com.portal.referralportal.configuration.SecurityUtils;
 import com.portal.referralportal.dto.custom.JourneyActivity;
 import com.portal.referralportal.dto.custom.JourneyStage;
 import com.portal.referralportal.dto.custom.PagedResponse;
@@ -72,6 +73,7 @@ public class CandidateController {
             @RequestParam(required = false) String search,
             @RequestParam(required = false) @DateTimeFormat(pattern="yyyy-MM-dd") Date referredDate
     ) {
+        SecurityUtils.assertEmployeeAccess(employeeId);
         return ResponseEntity.ok(candidateService.getCandidates(employeeId, "referral", page, size, sortBy, ascending,null,referredDate,location,null,null,null,null,search,status));
     }
 
@@ -103,6 +105,7 @@ public class CandidateController {
             @RequestParam(required = false) String search,
             @RequestParam(required = false) @DateTimeFormat(pattern="yyyy-MM-dd") Date creditDate
     ) {
+        SecurityUtils.assertEmployeeAccess(employeeId);
         return ResponseEntity.ok(candidateService.getCandidates(employeeId, "credit", page, size, sortBy, ascending,stage,null,null,program,amount,creditDate,creditStatus,search,null));
     }
 

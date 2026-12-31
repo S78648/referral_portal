@@ -17,6 +17,7 @@ public class AuditLog {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Builder.Default
     @Column(nullable = false)
     private LocalDateTime timestamp = LocalDateTime.now();
 

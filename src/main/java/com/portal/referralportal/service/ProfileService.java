@@ -562,8 +562,10 @@ public EmployeeRankingResult getEmployeeRanking(
         long totalReferrals = safeLong(emp.getTotalReferrals());
         long totalHired = safeLong(emp.getTotalHired());
         long declined = safeLong(emp.getDeclineReferrals());
-        long pending = totalReferrals - (declined + totalHired);
-        long incentiveEarned = emp.getPayout() + emp.getPendingPayout();
+        long pending = Math.max(0L, totalReferrals - (declined + totalHired));
+        long payout = safeLong(emp.getPayout());
+        long pendingPayout = safeLong(emp.getPendingPayout());
+        long incentiveEarned = payout + pendingPayout;
 
         return new EmployeeUnifiedResponse(
                 emp.getId(),
@@ -572,8 +574,8 @@ public EmployeeRankingResult getEmployeeRanking(
                 emp.getCountry(),
                 emp.getMobileNumber(),
                 emp.getRole(),
-                emp.getPayout(),
-                emp.getPendingPayout(),
+                payout,
+                pendingPayout,
                 totalReferrals,
                 totalHired,
                 declined,

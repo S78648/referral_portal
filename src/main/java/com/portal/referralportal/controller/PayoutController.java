@@ -1,6 +1,7 @@
 package com.portal.referralportal.controller;
 
 
+import com.portal.referralportal.configuration.SecurityUtils;
 import com.portal.referralportal.dto.custom.PagedResponse;
 import com.portal.referralportal.dto.response.BalanceResponse;
 import com.portal.referralportal.dto.response.CandidatePayoutResponse;
@@ -33,6 +34,7 @@ public class PayoutController {
     @PreAuthorize("hasAnyRole('ADMIN','RECRUITER','EMPLOYEE')")
     @GetMapping("/balance/{employeeId}")
     public ResponseEntity<BalanceResponse> getEmployeeBalance(@PathVariable Long employeeId) {
+        SecurityUtils.assertEmployeeAccess(employeeId);
         BalanceResponse balanceMap = payoutService.calculateEmployeeBalance(employeeId);
         return ResponseEntity.ok(balanceMap);
     }
@@ -61,6 +63,7 @@ public class PayoutController {
             @RequestParam(required = false,defaultValue = "createdDate") String sortBy,
             @RequestParam(required = false,defaultValue = "false") boolean ascending
     ) {
+        SecurityUtils.assertEmployeeAccess(employeeId);
         PagedResponse<CandidatePayoutResponse> response = candidateService.getCandidatesWithDetails(employeeId,
                 PayoutStatus, location, search,program, startDate, endDate,page, size, sortBy, ascending
         );
